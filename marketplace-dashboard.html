@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Marketplace Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.8.0/Recharts.min.js"></script>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{background:#080812;font-family:'Inter',system-ui,sans-serif}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+
+const KPI = {
+  facturacion:492682005, costo_total:239557486, rentabilidad:73165379, rent_pct:14.85,
+  unidades:34219, acreditado:344491354, comisiones:69641893, envios:65341301,
+  costo_fijo:49946700, pub_inversion:19178841, full_cost:7731600,
+  alm_costo:8463760, impuestos:6114629, pub_roas:4.54,
+};
+
+const BY_COMMENT = [
+  {categoria:"Buen Margen", count:15, facturacion:241364229, rentabilidad:52073360},
+  {categoria:"Pierde plata", count:20, facturacion:101544781, rentabilidad:-6353282},
+  {categoria:"Rentable-Escalar", count:8, facturacion:56400657, rentabilidad:3946762},
+  {categoria:"Revisar Margen", count:10, facturacion:50831978, rentabilidad:1337745},
+];
+
+const PRODS = [
+  {sku:"CD24545", titulo:"Zapatero Lbs Negro", unidades:12161, facturacion:82248742, rentabilidad:21763775, rent_pct:26.46, tacos:4.52, comentario:"Buen Margen"},
+  {sku:"CD27153", titulo:"Reposera Gravedad Cero", unidades:1773, facturacion:57980815, rentabilidad:9015560, rent_pct:15.55, tacos:0.31, comentario:"Buen Margen"},
+  {sku:"CD27675", titulo:"Zapatero Zapatillas Negro", unidades:4120, facturacion:42540360, rentabilidad:17437334, rent_pct:40.99, tacos:3.15, comentario:"Buen Margen"},
+  {sku:"CD27636", titulo:"Reposera Silla Camping", unidades:1086, facturacion:31661640, rentabilidad:6499852, rent_pct:20.53, tacos:0.22, comentario:"Buen Margen"},
+  {sku:"CD28645", titulo:"Perchero Comercial Lbs", unidades:956, facturacion:18421018, rentabilidad:1503037, rent_pct:8.16, tacos:1.31, comentario:"Rentable-Escalar"},
+  {sku:"CD25340", titulo:"Org. Zapatos Botinero", unidades:856, facturacion:15901965, rentabilidad:-977006, rent_pct:-6.14, tacos:2.60, comentario:"Pierde plata"},
+  {sku:"CD27652", titulo:"Carrito Organizador Multiuso", unidades:647, facturacion:15118067, rentabilidad:4370869, rent_pct:28.91, tacos:4.04, comentario:"Buen Margen"},
+  {sku:"CD28647", titulo:"Perchero Doble Barral", unidades:555, facturacion:14183255, rentabilidad:-119507, rent_pct:-0.84, tacos:5.53, comentario:"Pierde plata"},
+  {sku:"CD25370", titulo:"Cesto Ropa Sucia Manija", unidades:1134, facturacion:12140608, rentabilidad:-186057, rent_pct:-1.53, tacos:4.47, comentario:"Pierde plata"},
+  {sku:"CD25369", titulo:"Cesto Ropa Sucia s/Manija", unidades:1132, facturacion:12119033, rentabilidad:-221304, rent_pct:-1.83, tacos:4.47, comentario:"Pierde plata"},
+  {sku:"CD27680", titulo:"Carro Auxiliar Plegable", unidades:240, facturacion:11342304, rentabilidad:631300, rent_pct:5.57, tacos:4.20, comentario:"Rentable-Escalar"},
+  {sku:"CD27163", titulo:"Mueble Deposito Exterior", unidades:96, facturacion:10925212, rentabilidad:387791, rent_pct:3.55, tacos:0.0, comentario:"Revisar Margen"},
+  {sku:"CD27644", titulo:"2 Mesas de Luz Industrial", unidades:119, facturacion:10327630, rentabilidad:-1242530, rent_pct:-12.03, tacos:2.71, comentario:"Pierde plata"},
+  {sku:"CD27646", titulo:"Carrito Org. Alacena", unidades:408, facturacion:9781661, rentabilidad:1159987, rent_pct:11.86, tacos:2.56, comentario:"Buen Margen"},
+  {sku:"CD27676", titulo:"Carrito Cocina 3 Estantes", unidades:723, facturacion:9718373, rentabilidad:3233644, rent_pct:33.27, tacos:0.0, comentario:"Buen Margen"},
+];
+
+const CAMPS = [
+  {nombre:"Zapatero 3", inversion:3718000, ingresos:13073228, clics:8684, roas:3.52},
+  {nombre:"Cesto Ropa Man", inversion:1379885, ingresos:5921887, clics:4089, roas:4.29},
+  {nombre:"Perchero Dble", inversion:965000, ingresos:5916917, clics:2212, roas:6.13},
+  {nombre:"Zap 4 Estantes", inversion:1340998, ingresos:5069874, clics:2928, roas:3.78},
+  {nombre:"Carrito Org 3", inversion:877280, ingresos:4897464, clics:2650, roas:5.58},
+  {nombre:"Carrito Org", inversion:829000, ingresos:4537213, clics:2244, roas:5.47},
+  {nombre:"Carrito Ruedas", inversion:815000, ingresos:4178817, clics:1331, roas:5.13},
+  {nombre:"Cesto Mixto", inversion:713000, ingresos:3878888, clics:2413, roas:5.44},
+];
+
+const COSTOS = [
+  {name:"Mercadería", value:239557486, color:"#ef4444"},
+  {name:"Comisiones ML", value:69641893, color:"#f97316"},
+  {name:"Envíos", value:65341301, color:"#f59e0b"},
+  {name:"Costo Fijo", value:49946700, color:"#eab308"},
+  {name:"Publicidad", value:19178841, color:"#a78bfa"},
+  {name:"Almacenaje", value:8463760, color:"#22c55e"},
+  {name:"Full Log.", value:7731600, color:"#10b981"},
+  {name:"Impuestos", value:6114629, color:"#14b8a6"},
+];
+
+const CCOL = {"Buen Margen":"#4ade80","Pierde plata":"#f87171","Rentable-Escalar":"#60a5fa","Revisar Margen":"#fbbf24"};
+const TT = {background:"#1a1a2e",border:"1px solid #3730a3",borderRadius:8,color:"#e2e8f0",fontSize:11};
+
+const fmtM = (n) => {
+  const abs=Math.abs(n), sign=n<0?"-":"";
+  if(abs>=1e9) return `${sign}$${(abs/1e9).toFixed(1)}B`;
+  if(abs>=1e6) return `${sign}$${(abs/1e6).toFixed(1)}M`;
+  if(abs>=1e3) return `${sign}$${(abs/1e3).toFixed(0)}K`;
+  return `${sign}$${abs.toFixed(0)}`;
+};
+
+function Card({title,children}){
+  return(
+    <div style={{background:"#16162a",border:"1px solid #2d2d5e",borderRadius:14,padding:18,marginBottom:0}}>
+      <div style={{fontSize:12,color:"#a5b4fc",fontWeight:700,marginBottom:14}}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function Kpi({icon,label,value,sub,color="#6366f1"}){
+  return(
+    <div style={{background:"linear-gradient(135deg,#16162a,#0f0f20)",border:`1px solid ${color}44`,borderRadius:12,padding:"13px 15px"}}>
+      <div style={{fontSize:18,marginBottom:5}}>{icon}</div>
+      <div style={{fontSize:16,fontWeight:800,color:"#fff",lineHeight:1}}>{value}</div>
+      <div style={{fontSize:9,color:"#64748b",marginTop:3}}>{label}</div>
+      {sub&&<div style={{fontSize:9,color,marginTop:3}}>{sub}</div>}
+    </div>
+  );
+}
+
+function AlertBox({type,title,msg,items=[]}){
+  const cc={danger:"#ef4444",warning:"#f59e0b",success:"#4ade80",info:"#60a5fa"}[type];
+  const bg={danger:"#1c0a0a",warning:"#1c1200",success:"#0a1c0a",info:"#0a0f1c"}[type];
+  return(
+    <div style={{background:bg,border:`1px solid ${cc}44`,borderLeft:`4px solid ${cc}`,borderRadius:12,padding:14,marginBottom:10}}>
+      <div style={{fontSize:13,fontWeight:700,color:"#e2e8f0",marginBottom:5}}>{title}</div>
+      <div style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{msg}</div>
+      {items.length>0&&<div style={{marginTop:8}}>{items.map((it,i)=>(
+        <div key={i} style={{fontSize:10,color:cc,background:`${cc}11`,borderRadius:5,padding:"3px 8px",marginTop:3}}>· {it}</div>
+      ))}</div>}
+    </div>
+  );
+}
+
+const TABS=["Resumen","Productos","Publicidad","Costos","Alertas"];
+
+function Dashboard(){
+  const [tab,setTab]=useState("Resumen");
+  const [sf,setSf]=useState("facturacion");
+  const [sd,setSd]=useState(-1);
+
+  const sorted=[...PRODS].sort((a,b)=>sd*(b[sf]-a[sf]));
+  const losers=PRODS.filter(p=>p.rentabilidad<0);
+  const highT=PRODS.filter(p=>p.tacos>=4.0);
+
+  const waterfall=[
+    {label:"Facturación", value:KPI.facturacion, color:"#6366f1"},
+    {label:"− Mercadería", value:-KPI.costo_total, color:"#ef4444"},
+    {label:"− Comisiones", value:-KPI.comisiones, color:"#f97316"},
+    {label:"− Envíos", value:-KPI.envios, color:"#f59e0b"},
+    {label:"− Costo Fijo", value:-KPI.costo_fijo, color:"#eab308"},
+    {label:"− Publicidad", value:-KPI.pub_inversion, color:"#a78bfa"},
+    {label:"− Almacenaje", value:-KPI.alm_costo, color:"#22c55e"},
+    {label:"− Full Log.", value:-KPI.full_cost, color:"#10b981"},
+    {label:"− Impuestos", value:-KPI.impuestos, color:"#14b8a6"},
+    {label:"= RENTABILIDAD", value:KPI.rentabilidad, color:"#4ade80", hl:true},
+  ];
+
+  return(
+    <div style={{fontFamily:"'Inter',system-ui,sans-serif",background:"#080812",minHeight:"100vh",color:"#e2e8f0",fontSize:13}}>
+
+      <div style={{background:"linear-gradient(135deg,#0f0c29,#302b63)",padding:"16px 24px",borderBottom:"1px solid #2d2d5e"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:18,fontWeight:800,color:"#fff"}}>🛒 Marketplace Intelligence</div>
+            <div style={{fontSize:11,color:"#818cf8",marginTop:2}}>23 Nov – 22 Dic 2025 · {KPI.unidades.toLocaleString()} unidades · {PRODS.length} SKUs</div>
+          </div>
+          <div style={{display:"flex",gap:6}}>
+            {[["20 Pierden plata","#1c0a0a","#f87171"],["10 Revisar","#1c1200","#fbbf24"],["15 Buen Margen","#0a1c0a","#4ade80"]].map(([l,bg,c],i)=>(
+              <div key={i} style={{background:bg,color:c,border:`1px solid ${c}44`,borderRadius:20,padding:"2px 9px",fontSize:10,fontWeight:600}}>{l}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{background:"#0d0d1f",borderBottom:"1px solid #1e1e3f",padding:"0 24px",display:"flex",gap:2}}>
+        {TABS.map(t=>(
+          <button key={t} onClick={()=>setTab(t)} style={{background:"none",border:"none",color:tab===t?"#818cf8":"#475569",padding:"11px 14px",fontSize:12,fontWeight:600,cursor:"pointer",borderBottom:tab===t?"2px solid #818cf8":"2px solid transparent"}}>
+            {t}
+          </button>
+        ))}
+      </div>
+
+      <div style={{padding:"20px 24px"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:20}}>
+          <Kpi icon="💰" label="Facturación Total" value={fmtM(KPI.facturacion)} sub={`${KPI.unidades.toLocaleString()} unidades`} color="#6366f1"/>
+          <Kpi icon="🤑" label="Rentabilidad Neta" value={fmtM(KPI.rentabilidad)} sub={`${KPI.rent_pct}% s/facturación`} color="#4ade80"/>
+          <Kpi icon="✅" label="Acreditado ML" value={fmtM(KPI.acreditado)} sub="En cuenta" color="#22c55e"/>
+          <Kpi icon="🏭" label="Costo Mercadería" value={fmtM(KPI.costo_total)} sub={`${(KPI.costo_total/KPI.facturacion*100).toFixed(1)}% s/fct`} color="#ef4444"/>
+          <Kpi icon="🏷️" label="Comisiones ML" value={fmtM(KPI.comisiones)} sub="14.1% s/facturación" color="#f97316"/>
+          <Kpi icon="🚚" label="Logística Total" value={fmtM(KPI.envios+KPI.alm_costo+KPI.full_cost)} sub="Envíos+Full+Alm." color="#f59e0b"/>
+          <Kpi icon="📣" label="Inversión Publicidad" value={fmtM(KPI.pub_inversion)} sub={`ROAS: ${KPI.pub_roas}x`} color="#a78bfa"/>
+          <Kpi icon="🏗️" label="Costo Fijo" value={fmtM(KPI.costo_fijo)} sub={`${(KPI.costo_fijo/KPI.facturacion*100).toFixed(1)}% s/fct`} color="#eab308"/>
+        </div>
+
+        {tab==="Resumen"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+              <Card title="📊 Clasificación de Productos por Margen">
+                <ResponsiveContainer width="100%" height={230}>
+                  <BarChart data={BY_COMMENT} margin={{left:0}}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3f"/>
+                    <XAxis dataKey="categoria" tick={{fill:"#64748b",fontSize:9}}/>
+                    <YAxis tick={{fill:"#64748b",fontSize:9}} tickFormatter={fmtM}/>
+                    <Tooltip contentStyle={TT} formatter={fmtM}/>
+                    <Legend wrapperStyle={{fontSize:10}}/>
+                    <Bar dataKey="facturacion" name="Facturación" fill="#6366f1" radius={[4,4,0,0]}/>
+                    <Bar dataKey="rentabilidad" name="Rentabilidad" radius={[4,4,0,0]}>
+                      {BY_COMMENT.map((e,i)=><Cell key={i} fill={e.rentabilidad<0?"#f87171":"#4ade80"}/>)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </Card>
+              <Card title="💸 Estructura de Costos">
+                <ResponsiveContainer width="100%" height={170}>
+                  <PieChart>
+                    <Pie data={COSTOS} cx="50%" cy="50%" innerRadius={42} outerRadius={72} dataKey="value" paddingAngle={2}>
+                      {COSTOS.map((e,i)=><Cell key={i} fill={e.color}/>)}
+                    </Pie>
+                    <Tooltip contentStyle={TT} formatter={fmtM}/>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:2,marginTop:6}}>
+                  {COSTOS.map((c,i)=>(
+                    <div key={i} style={{display:"flex",alignItems:"center",gap:4}}>
+                      <div style={{width:7,height:7,borderRadius:2,background:c.color,flexShrink:0}}/>
+                      <span style={{fontSize:9,color:"#94a3b8"}}>{c.name}: <b style={{color:"#e2e8f0"}}>{fmtM(c.value)}</b></span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+            <Card title="🔬 Cascada P&L — 23 Nov al 22 Dic 2025">
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:7}}>
+                {waterfall.map((item,i)=>(
+                  <div key={i} style={{background:item.hl?"#0a2a15":"#0f0f1e",border:`1px solid ${item.color}44`,borderLeft:`3px solid ${item.color}`,borderRadius:8,padding:"9px 11px"}}>
+                    <div style={{fontSize:9,color:"#64748b",marginBottom:3}}>{item.label}</div>
+                    <div style={{fontSize:12,fontWeight:800,color:item.value<0?"#f87171":item.color}}>{fmtM(item.value)}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{marginTop:10,padding:"9px 14px",background:"#0a2a15",borderRadius:8,border:"1px solid #4ade8044",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <span style={{fontSize:12,color:"#94a3b8"}}>Margen neto sobre facturación:</span>
+                <span style={{fontSize:20,fontWeight:900,color:"#4ade80"}}>{KPI.rent_pct}%</span>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {tab==="Productos"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <Card title="🗂️ Todos los Productos — clic en columna para ordenar">
+              <div style={{overflowX:"auto"}}>
+                <table style={{width:"100%",borderCollapse:"collapse"}}>
+                  <thead>
+                    <tr style={{borderBottom:"1px solid #2d2d5e"}}>
+                      {[{k:"sku",l:"SKU"},{k:"titulo",l:"Producto"},{k:"unidades",l:"Unidades"},{k:"facturacion",l:"Facturación"},{k:"rentabilidad",l:"Rentabilidad"},{k:"rent_pct",l:"Margen %"},{k:"tacos",l:"TACOS %"}].map(({k,l})=>(
+                        <th key={k} onClick={()=>{setSf(k);setSd(sf===k?-sd:-1);}}
+                          style={{textAlign:k==="titulo"||k==="sku"?"left":"right",padding:"7px 9px",fontSize:10,color:sf===k?"#818cf8":"#475569",fontWeight:600,cursor:"pointer",userSelect:"none",whiteSpace:"nowrap"}}>
+                          {l}{sf===k?(sd<0?" ↓":" ↑"):""}
+                        </th>
+                      ))}
+                      <th style={{padding:"7px 9px",fontSize:10,color:"#475569"}}>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((p,i)=>(
+                      <tr key={i} style={{borderBottom:"1px solid #12121f",cursor:"default"}}
+                        onMouseEnter={e=>e.currentTarget.style.background="#12122a"}
+                        onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                        <td style={{padding:"8px 9px",fontSize:9,color:"#64748b",fontFamily:"monospace"}}>{p.sku}</td>
+                        <td style={{padding:"8px 9px",fontSize:11,color:"#e2e8f0",maxWidth:170}}>{p.titulo}</td>
+                        <td style={{padding:"8px 9px",fontSize:11,color:"#94a3b8",textAlign:"right"}}>{p.unidades.toLocaleString()}</td>
+                        <td style={{padding:"8px 9px",fontSize:11,color:"#c4b5fd",textAlign:"right"}}>{fmtM(p.facturacion)}</td>
+                        <td style={{padding:"8px 9px",fontSize:11,fontWeight:700,color:p.rentabilidad<0?"#f87171":"#4ade80",textAlign:"right"}}>{fmtM(p.rentabilidad)}</td>
+                        <td style={{padding:"8px 9px",textAlign:"right"}}>
+                          <div style={{display:"flex",alignItems:"center",gap:4,justifyContent:"flex-end"}}>
+                            <div style={{width:36,height:5,background:"#1e1e3f",borderRadius:3}}>
+                              <div style={{width:`${Math.max(0,Math.min(100,Math.abs(p.rent_pct)*2))}%`,height:"100%",background:p.rent_pct<0?"#ef4444":p.rent_pct>20?"#4ade80":"#f59e0b",borderRadius:3}}/>
+                            </div>
+                            <span style={{fontSize:10,color:p.rent_pct<0?"#f87171":"#94a3b8",width:34,textAlign:"right"}}>{p.rent_pct.toFixed(1)}%</span>
+                          </div>
+                        </td>
+                        <td style={{padding:"8px 9px",fontSize:10,textAlign:"right",color:p.tacos>4?"#f87171":p.tacos>2?"#fbbf24":"#4ade80"}}>{p.tacos>0?`${p.tacos.toFixed(1)}%`:"—"}</td>
+                        <td style={{padding:"8px 9px"}}>
+                          <span style={{background:`${CCOL[p.comentario]||"#6366f1"}22`,color:CCOL[p.comentario]||"#6366f1",borderRadius:20,padding:"2px 7px",fontSize:9,fontWeight:600,whiteSpace:"nowrap"}}>{p.comentario}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+              <Card title="📉 Productos Perdiendo Plata">
+                {losers.map((p,i)=>(
+                  <div key={i} style={{display:"flex",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #12121f"}}>
+                    <div>
+                      <div style={{fontSize:11,color:"#e2e8f0",fontWeight:600}}>{p.titulo}</div>
+                      <div style={{fontSize:9,color:"#64748b"}}>{p.sku} · {p.unidades.toLocaleString()} u.</div>
+                    </div>
+                    <div style={{textAlign:"right"}}>
+                      <div style={{fontSize:12,color:"#f87171",fontWeight:700}}>{fmtM(p.rentabilidad)}</div>
+                      <div style={{fontSize:9,color:"#ef4444"}}>{p.rent_pct.toFixed(1)}%</div>
+                    </div>
+                  </div>
+                ))}
+              </Card>
+              <Card title="⚠️ TACOS alto (≥4%) — Revisar Publicidad vs Margen">
+                {highT.map((p,i)=>(
+                  <div key={i} style={{display:"flex",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #12121f"}}>
+                    <div>
+                      <div style={{fontSize:11,color:"#e2e8f0",fontWeight:600}}>{p.titulo}</div>
+                      <div style={{fontSize:9,color:"#64748b"}}>{p.sku} · Margen: {p.rent_pct.toFixed(1)}%</div>
+                    </div>
+                    <div style={{textAlign:"right"}}>
+                      <div style={{fontSize:13,color:"#fbbf24",fontWeight:800}}>{p.tacos.toFixed(1)}%</div>
+                      <div style={{fontSize:9,color:"#f59e0b"}}>TACOS</div>
+                    </div>
+                  </div>
+                ))}
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {tab==="Publicidad"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10}}>
+              <Kpi icon="📡" label="Impresiones" value="9.21M" sub="Total período" color="#6366f1"/>
+              <Kpi icon="🖱️" label="Clics" value="52.461" sub="CTR: 0.57%" color="#818cf8"/>
+              <Kpi icon="💸" label="Inversión" value={fmtM(19178841)} sub="Total gastado" color="#ef4444"/>
+              <Kpi icon="🎯" label="ROAS Global" value="4.54x" sub="Ingresos/Inversión" color="#4ade80"/>
+              <Kpi icon="📊" label="ACOS" value="22.04%" sub="Inv./Ingresos pub." color="#f59e0b"/>
+              <Kpi icon="🛒" label="Ventas Directas" value="3.862" sub="+ 2.237 indirectas" color="#22c55e"/>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+              <Card title="📣 Ingresos vs Inversión por Campaña">
+                <ResponsiveContainer width="100%" height={270}>
+                  <BarChart data={CAMPS} layout="vertical" margin={{left:5,right:35}}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3f"/>
+                    <XAxis type="number" tick={{fill:"#64748b",fontSize:9}} tickFormatter={fmtM}/>
+                    <YAxis dataKey="nombre" type="category" tick={{fill:"#94a3b8",fontSize:9}} width={85}/>
+                    <Tooltip contentStyle={TT} formatter={fmtM}/>
+                    <Legend wrapperStyle={{fontSize:10}}/>
+                    <Bar dataKey="ingresos" name="Ingresos" fill="#6366f1" radius={[0,4,4,0]}/>
+                    <Bar dataKey="inversion" name="Inversión" fill="#f87171" radius={[0,4,4,0]}/>
+                  </BarChart>
+                </ResponsiveContainer>
+              </Card>
+              <Card title="🏆 ROAS por Campaña">
+                <ResponsiveContainer width="100%" height={270}>
+                  <BarChart data={[...CAMPS].sort((a,b)=>b.roas-a.roas)} layout="vertical" margin={{left:5,right:35}}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3f"/>
+                    <XAxis type="number" tick={{fill:"#64748b",fontSize:9}} tickFormatter={v=>`${v}x`}/>
+                    <YAxis dataKey="nombre" type="category" tick={{fill:"#94a3b8",fontSize:9}} width={85}/>
+                    <Tooltip contentStyle={TT} formatter={v=>`${v}x`}/>
+                    <Bar dataKey="roas" name="ROAS" radius={[0,4,4,0]}>
+                      {[...CAMPS].sort((a,b)=>b.roas-a.roas).map((e,i)=>(
+                        <Cell key={i} fill={e.roas>=5?"#4ade80":e.roas>=4?"#fbbf24":"#f87171"}/>
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                <div style={{marginTop:6,display:"flex",gap:12,fontSize:9,color:"#64748b"}}>
+                  <span>🟢 ≥5.0 Excelente</span><span>🟡 4–5 Bueno</span><span>🔴 &lt;4 Revisar</span>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {tab==="Costos"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+              <Card title="🏗️ Costos Totales">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={COSTOS} margin={{left:0}}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3f"/>
+                    <XAxis dataKey="name" tick={{fill:"#64748b",fontSize:8}} angle={-12} textAnchor="end" height={42}/>
+                    <YAxis tick={{fill:"#64748b",fontSize:9}} tickFormatter={fmtM}/>
+                    <Tooltip contentStyle={TT} formatter={fmtM}/>
+                    <Bar dataKey="value" name="Monto">{COSTOS.map((e,i)=><Cell key={i} fill={e.color}/>)}</Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </Card>
+              <Card title="📐 % Sobre Facturación">
+                {COSTOS.map((c,i)=>{
+                  const pv=(c.value/KPI.facturacion*100).toFixed(1);
+                  return(
+                    <div key={i} style={{marginBottom:8}}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:2}}>
+                        <span style={{fontSize:10,color:"#94a3b8"}}>{c.name}</span>
+                        <span style={{fontSize:10,fontWeight:700,color:c.color}}>{pv}% · {fmtM(c.value)}</span>
+                      </div>
+                      <div style={{height:5,background:"#1e1e3f",borderRadius:3}}>
+                        <div style={{width:`${pv}%`,height:"100%",background:c.color,borderRadius:3}}/>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div style={{marginTop:10,padding:"8px 12px",background:"#0f1830",borderRadius:7,display:"flex",justifyContent:"space-between"}}>
+                  <span style={{fontSize:11,color:"#94a3b8"}}>Total costos</span>
+                  <span style={{fontSize:12,fontWeight:800,color:"#f87171"}}>{(COSTOS.reduce((a,c)=>a+c.value,0)/KPI.facturacion*100).toFixed(1)}% · {fmtM(COSTOS.reduce((a,c)=>a+c.value,0))}</span>
+                </div>
+              </Card>
+            </div>
+            <Card title="📦 Logística Desglosada">
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
+                {[
+                  {label:"Envíos (Carrier)",value:KPI.envios,icon:"🚚"},
+                  {label:"Full Logistics ML",value:KPI.full_cost,icon:"🏢"},
+                  {label:"Almacenamiento",value:KPI.alm_costo,icon:"🏭"},
+                ].map((item,i)=>(
+                  <div key={i} style={{background:"#0f0f1e",border:"1px solid #2d2d5e",borderRadius:10,padding:14}}>
+                    <div style={{fontSize:22,marginBottom:8}}>{item.icon}</div>
+                    <div style={{fontSize:16,fontWeight:800,color:"#e2e8f0"}}>{fmtM(item.value)}</div>
+                    <div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>{item.label}</div>
+                    <div style={{fontSize:10,color:"#f59e0b",marginTop:3}}>{(item.value/KPI.facturacion*100).toFixed(1)}% de la facturación</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {tab==="Alertas"&&(
+          <div>
+            <AlertBox type="danger" title="🔴 20 productos están perdiendo plata"
+              msg={`Facturaron $101.5M pero generaron pérdida neta de $6.35M. Revisar precios, costos y publicidad urgente.`}
+              items={losers.map(p=>`${p.titulo} (${p.sku}): margen ${p.rent_pct.toFixed(1)}%`)}/>
+            <AlertBox type="warning" title="⚠️ TACOS alto (≥4%) comprime el margen"
+              msg="Estos productos gastan demasiado en publicidad relativo a su rentabilidad:"
+              items={highT.map(p=>`${p.titulo}: TACOS ${p.tacos.toFixed(1)}%, Margen ${p.rent_pct.toFixed(1)}%`)}/>
+            <AlertBox type="warning" title="⚠️ 2 campañas con ROAS bajo 4x — revisar pujas"
+              msg="Zapatero 3 (ROAS 3.52x) y Zap 4 Estantes (3.78x) están por debajo del benchmark. Ajustar segmentación y creatividades."
+              items={[]}/>
+            <AlertBox type="info" title="🔵 ROAS global: 4.54x — puede mejorar"
+              msg={`Se invirtieron ${fmtM(KPI.pub_inversion)} generando $87M en ingresos atribuidos. ACOS 22.04%. Oportunidad de optimizar campañas con ROAS bajo.`}
+              items={[]}/>
+            <AlertBox type="success" title="✅ 15 productos con Buen Margen — escalar"
+              msg="Facturaron $241.4M con rentabilidad de $52.1M (21.6% de margen). Aumentar inversión en publicidad en estos SKUs."
+              items={[]}/>
+            <AlertBox type="success" title="✅ 8 productos Rentable-Escalar identificados"
+              msg="Son rentables pero con volumen bajo. Aumentar stock, mejorar posicionamiento y activar más campañas."
+              items={[]}/>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Dashboard/>);
+</script>
+</body>
+</html>
